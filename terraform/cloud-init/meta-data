@@ -1,0 +1,2 @@
+instance-id: iid-ansible-nginx-server
+local-hostname: ansible-nginx-server
