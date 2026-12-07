@@ -1,0 +1,12 @@
+---
+- name: Validate and reload Nginx
+  block:
+    - name: Validate Nginx Configuration
+      ansible.builtin.command:
+        cmd: nginx -t
+      changed_when: false
+
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

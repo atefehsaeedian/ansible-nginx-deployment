@@ -1,0 +1,4 @@
+---
+nginx_port: 80
+
+nginx_welcome_message: "Welcome to my Ansible-managed Nginx server!"
