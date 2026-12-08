@@ -159,15 +159,53 @@ sudo chown -R "$(id -un):$(id -gn)" .
 
 Afterward, Git commands could be executed normally without using `sudo`.
 
-## Summary
+## 6. Ansible Handler Execution and Notification Issues
 
-The following issues were encountered and addressed during the infrastructure setup:
+### Issue 1: Handler Block Was Not Executed as Expected
 
-- Terraform local provider naming mismatch.
-- Cloud-init seed ISO attachment issue.
-- SSH host key identification warning.
-- Git repository file ownership issue.
+**Issue:**
 
-A Terraform network adapter state discrepancy remains under observation.
+During the initial implementation, validation and reload operations were grouped inside a block-based handler structure. The playbook did not recognize or execute the intended handler operations as expected when notified by the Nginx configuration task.
 
-All troubleshooting steps were performed without deleting or modifying the user's pre-existing virtual machines.
+**Resolution:**
+
+The block-based structure was replaced with two independent handlers, each having its own name and task definition:
+
+1. `Validate Nginx Configuration`
+2. `Reload Nginx`
+
+The configuration template task was then configured to notify both handlers directly and in the required order.
+
+### Issue 2: Reload Handler Was Not Triggered
+
+**Issue:**
+
+An initial attempt was made to trigger the reload handler by notifying it from the validation handler.
+
+However, the validation handler used `changed_when: false` because running `nginx -t` only checks the configuration and does not modify the system.
+
+**Root Cause:**
+
+Ansible only triggers a notification from a handler when that handler reports a change. Since the validation handler always reports `ok`, it did not notify the reload handler.
+
+**Resolution:**
+
+Both handlers were configured to be notified directly by the Nginx configuration template task:
+
+1. Validate Nginx configuration using `nginx -t`.
+2. Reload Nginx only after successful validation.
+
+The final implementation uses two independent handlers:
+
+- `Validate Nginx Configuration`
+- `Reload Nginx`
+
+**Verification:**
+
+The corrected implementation was tested successfully:
+
+- When the Nginx configuration changed, validation ran first, followed by reload.
+- When no relevant changes occurred, neither handler was executed.
+- When the playbook was executed again without configuration changes, it completed with `changed=0`.
+
+This approach ensures configuration validation before reload and prevents unnecessary service reloads.
